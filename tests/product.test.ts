@@ -121,6 +121,51 @@ describe('GET /api/products/low-stock', () => {
 });
 
 describe('PUT /api/products/:id', () => {
+  it('logs the difference when the quantity changes, and nothing otherwise', async () => {
+    const admin = await createTestUser('admin');
+    const auth = `Bearer ${generateToken(admin._id.toString(), 'admin')}`;
+    const product = await createTestProduct({ quantity: 10 });
+    const put = (body: object) =>
+      request(app).put(`/api/products/${product._id}`).set('Authorization', auth).send(body);
+
+    await put({ name: 'Novo nome' });
+    await put({ quantity: 10 });
+    await put({ quantity: 7 });
+    await put({ quantity: 12, salePrice: 2500 });
+
+    const res = await request(app)
+      .get(`/api/stock/movements?productId=${product._id}`)
+      .set('Authorization', auth);
+    const entries = res.body.data.map((m: { type: string; qty: number; userId: string }) => [
+      m.type, m.qty, m.userId,
+    ]);
+    const adminId = admin._id.toString();
+    expect(entries).toHaveLength(2);
+    expect(entries).toEqual(
+      expect.arrayContaining([['adjustment', -3, adminId], ['adjustment', 5, adminId]]),
+    );
+  });
+
+  it('logs nothing when the update is refused', async () => {
+    const admin = await createTestUser('admin');
+    const auth = `Bearer ${generateToken(admin._id.toString(), 'admin')}`;
+    await createTestProduct({ sku: 'TAKEN-1' });
+    const product = await createTestProduct({ sku: 'MINE-1', quantity: 10 });
+
+    const res = await request(app)
+      .put(`/api/products/${product._id}`)
+      .set('Authorization', auth)
+      .send({ sku: 'TAKEN-1', quantity: 3 });
+    const missing = await request(app)
+      .put('/api/products/664a1b2c3d4e5f6a7b8c9d0e')
+      .set('Authorization', auth)
+      .send({ quantity: 3 });
+
+    expect([res.status, missing.status]).toEqual([409, 404]);
+    const history = await request(app).get('/api/stock/movements').set('Authorization', auth);
+    expect(history.body.total).toBe(0);
+  });
+
   it('changes only the fields that were sent', async () => {
     const admin = await createTestUser('admin');
     const auth = `Bearer ${generateToken(admin._id.toString(), 'admin')}`;

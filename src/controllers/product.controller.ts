@@ -3,7 +3,9 @@ import { asyncHandler } from '../middlewares/asyncHandler';
 import { AppError } from '../middlewares/errorHandler';
 import { Product } from '../models/Product';
 import { asScalarString } from '../middlewares/sanitizeQuery';
+import { getAuthUser } from '../utils/authUser';
 import { parsePagination, buildPaginatedResult } from '../utils/pagination';
+import * as productService from '../services/product.service';
 
 export const listProducts = asyncHandler(async (req: Request, res: Response) => {
   const pagination = parsePagination(req.query);
@@ -43,12 +45,8 @@ export const createProduct = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const updateProduct = asyncHandler(async (req: Request, res: Response) => {
-  if (req.body.sku) {
-    const conflict = await Product.findOne({ sku: req.body.sku, _id: { $ne: req.params.id } });
-    if (conflict) throw new AppError(409, 'SKU_CONFLICT', 'A product with this SKU already exists');
-  }
-  const product = await Product.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
-  if (!product) throw new AppError(404, 'NOT_FOUND', 'Product not found');
+  const { id: userId } = getAuthUser(req);
+  const product = await productService.updateProduct(req.params.id, userId, req.body);
   res.json(product);
 });
 

@@ -172,7 +172,7 @@ Cria um produto.
 ---
 
 #### `PUT /products/:id` — `admin`
-Atualiza um produto. Todos os campos são opcionais.
+Atualiza um produto. Todos os campos são opcionais. Se `quantity` mudar, a diferença é registrada como movimento `adjustment`.
 
 **Response 200** — produto atualizado.
 

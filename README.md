@@ -51,7 +51,7 @@ API REST para gestão de estoque e vendas em pequenos negócios. Backend em Node
 - **Auth completo** — login, refresh, logout, register (admin-only)
 - **Produtos** — CRUD com soft delete, busca full-text por nome/SKU, filtro por categoria, listagem de baixo estoque
 - **Vendas** — criação transacional, snapshot de preço/custo no momento da venda, suporte a desconto, taxa, frete e notas, cálculo automático de `totalPaid` e lucro
-- **Movimentações de estoque** — entrada, saída, ajuste manual; movimentações de venda criadas automaticamente
+- **Movimentações de estoque** — entrada, saída, ajuste manual; vendas, cancelamentos e mudanças de quantidade no cadastro são registrados automaticamente
 - **Relatórios mensais** — receita bruta, líquida, vendas, itens vendidos, top produtos e série diária; exportação CSV e PDF
 - **Controle de concorrência** — transações Mongo com retry em `TransientTransactionError`; estoque nunca fica negativo
 - **Rate limiting** — 10 tentativas / 15 min em `/auth/login` e `/auth/refresh`; 300 requisições / min no restante da API
