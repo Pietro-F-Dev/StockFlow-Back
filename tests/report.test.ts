@@ -126,6 +126,40 @@ describe('GET /api/reports/monthly', () => {
     expect(day1.grossRevenue).toBe(0);
   });
 
+  it('counts late evening sales on the day and month of the shop, not of UTC', async () => {
+    const user = await createTestUser('admin');
+    const token = generateToken(user._id.toString(), 'admin');
+    const saleAt = (iso: string, price: number) => ({
+      date: new Date(iso),
+      userId: user._id,
+      items: [{ productId: new mongoose.Types.ObjectId(), name: 'P', qty: 1, unitPrice: price, unitCost: 0 }],
+      grossTotal: price,
+      netTotal: price,
+      totalPaid: price,
+    });
+    await Sale.insertMany([
+      saleAt('2025-12-31T23:30:00-03:00', 1), // still December in Brazil
+      saleAt('2026-01-01T00:00:00-03:00', 10),
+      saleAt('2026-01-10T21:30:00-03:00', 100), // already the 11th in UTC
+      saleAt('2026-01-31T23:59:59-03:00', 1000), // already February in UTC
+      saleAt('2026-02-01T00:00:00-03:00', 10000),
+    ]);
+
+    const res = await request(app)
+      .get('/api/reports/monthly?year=2026&month=1')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.body.grossRevenue).toBe(1110);
+    const byDay = (day: number) =>
+      res.body.dailySeries.find((d: { day: number }) => d.day === day).grossRevenue;
+    expect([byDay(1), byDay(10), byDay(11), byDay(31)]).toEqual([10, 100, 0, 1000]);
+
+    const december = await request(app)
+      .get('/api/reports/monthly?year=2025&month=12')
+      .set('Authorization', `Bearer ${token}`);
+    expect(december.body.grossRevenue).toBe(1);
+  });
+
   it('returns 400 for missing year/month params', async () => {
     const user = await createTestUser('admin');
     const token = generateToken(user._id.toString(), 'admin');

@@ -21,6 +21,14 @@ if (isProd && !allowedOrigin) {
 
 const trustProxy = process.env.TRUST_PROXY;
 
+// Days and months in reports follow the shop's clock, not the server's (UTC on most hosts).
+const reportTimeZone = process.env.REPORT_TIMEZONE || 'America/Sao_Paulo';
+try {
+  new Intl.DateTimeFormat('en-US', { timeZone: reportTimeZone });
+} catch {
+  throw new Error(`REPORT_TIMEZONE is not a valid IANA time zone: ${reportTimeZone}`);
+}
+
 export const env = {
   port: parseInt(process.env.PORT ?? '3001', 10),
   mongoUri: required('MONGODB_URI'),
@@ -31,4 +39,5 @@ export const env = {
   isProd,
   allowedOrigin,
   trustProxy,
+  reportTimeZone,
 };

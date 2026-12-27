@@ -178,6 +178,7 @@ Servidor sobe em `http://localhost:3001`. Health check em `GET /health`.
 | `JWT_SECRET` | **sim** | — | Secret HS256 do JWT. **Mínimo 32 caracteres** (validado no boot) |
 | `JWT_EXPIRES_IN` | não | `1h` | TTL do access token (formato `jsonwebtoken`) |
 | `REFRESH_TOKEN_TTL_DAYS` | não | `30` | TTL do refresh token em dias |
+| `REPORT_TIMEZONE` | não | `America/Sao_Paulo` | Fuso usado para separar dias e meses nos relatórios |
 | `NODE_ENV` | não | `development` | `production` aplica fail-safes (ver Segurança) |
 | `ALLOWED_ORIGIN` | em prod | — | URL do frontend para CORS. **Obrigatória se `NODE_ENV=production`** |
 | `TRUST_PROXY` | recomendado em prod | — | Número de hops do proxy (`1` para Render/Heroku) ou nome (`loopback`) |

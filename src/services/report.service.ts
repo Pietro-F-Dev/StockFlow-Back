@@ -1,9 +1,11 @@
 import PDFDocument from 'pdfkit';
+import { env } from '../config/env';
 import { Sale } from '../models/Sale';
+import { startOfMonth } from '../utils/timezone';
 
 export async function getMonthlyReport(year: number, month: number) {
-  const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 1);
+  const start = startOfMonth(year, month, env.reportTimeZone);
+  const end = startOfMonth(year, month + 1, env.reportTimeZone);
 
   const [summary, topProducts, dailySeries] = await Promise.all([
     getSummary(start, end),
@@ -74,7 +76,7 @@ async function getDailySeries(start: Date, end: Date, year: number, month: numbe
     { $unwind: '$items' },
     {
       $group: {
-        _id: { $dayOfMonth: '$date' },
+        _id: { $dayOfMonth: { date: '$date', timezone: env.reportTimeZone } },
         grossRevenue: { $sum: { $multiply: ['$items.qty', '$items.unitPrice'] } },
         netRevenue: { $sum: { $multiply: ['$items.qty', { $subtract: ['$items.unitPrice', '$items.unitCost'] }] } },
       },

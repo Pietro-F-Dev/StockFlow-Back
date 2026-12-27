@@ -11,8 +11,8 @@ interface ReportParams {
 function parseReportParams(req: Request): ReportParams {
   const year = parseInt(String(req.query.year), 10);
   const month = parseInt(String(req.query.month), 10);
-  if (!year || !month || month < 1 || month > 12) {
-    throw new AppError(400, 'INVALID_PARAMS', 'year and month query params are required (month: 1-12)');
+  if (!(year >= 2000 && year <= 9998) || !(month >= 1 && month <= 12)) {
+    throw new AppError(400, 'INVALID_PARAMS', 'year (2000-9998) and month (1-12) query params are required');
   }
   return { year, month };
 }

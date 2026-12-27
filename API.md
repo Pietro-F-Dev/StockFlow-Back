@@ -218,7 +218,7 @@ Lista movimentos paginados.
 | Param       | Tipo   | Descrição               |
 |-------------|--------|-------------------------|
 | `productId` | string | Filtra por produto      |
-| `type`      | string | `in`, `out`, `sale`, `adjustment` |
+| `type`      | string | `in`, `out`, `sale`, `adjustment`, `return` |
 | `from`      | date   | Data início (ISO 8601)  |
 | `to`        | date   | Data fim (ISO 8601)     |
 | `page`      | number | Default 1               |

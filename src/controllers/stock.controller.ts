@@ -10,7 +10,7 @@ import { getAuthUser } from '../utils/authUser';
 import { parsePagination, buildPaginatedResult } from '../utils/pagination';
 import { parseDateRange } from '../utils/dateRange';
 
-const VALID_MOVEMENT_TYPES: readonly MovementType[] = ['in', 'out', 'sale', 'adjustment'];
+const VALID_MOVEMENT_TYPES: readonly MovementType[] = ['in', 'out', 'sale', 'adjustment', 'return'];
 
 const isValidMovementType = (value: string): value is MovementType =>
   (VALID_MOVEMENT_TYPES as readonly string[]).includes(value);
