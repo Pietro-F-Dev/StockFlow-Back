@@ -38,7 +38,7 @@ export function errorHandler(
     res.status(400).json({
       error: 'VALIDATION_ERROR',
       message: 'Invalid request data',
-      details: err.errors,
+      details: err.issues,
     });
     return;
   }

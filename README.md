@@ -33,12 +33,12 @@ API REST para gestão de estoque e vendas em pequenos negócios. Backend em Node
 
 | Camada | Tecnologia |
 |---|---|
-| Runtime | Node.js 20+ |
+| Runtime | Node.js 20.19+ |
 | Linguagem | TypeScript 5 (`strict: true`) |
 | HTTP | Express 4 |
-| Banco | MongoDB 7 (replica set para transações) com Mongoose 8 |
+| Banco | MongoDB 7 (replica set para transações) com Mongoose 9 |
 | Auth | JWT (HS256) + refresh tokens com rotation |
-| Validação | Zod |
+| Validação | Zod 4 |
 | Segurança | Helmet, CORS, express-rate-limit, bcryptjs |
 | PDF | PDFKit |
 | Testes | Jest + Supertest + mongodb-memory-server |
@@ -124,7 +124,7 @@ tests/
 
 ## Pré-requisitos
 
-- **Node.js** 20 ou superior
+- **Node.js** 20.19 ou superior
 - **MongoDB** 7+ em **replica set** (necessário para transações)
   - Local: instale o Mongo e rode com `mongod --replSet rs0` + `rs.initiate()` no shell, ou
   - **Recomendado:** use o [MongoDB Atlas](https://www.mongodb.com/atlas) free tier
@@ -323,8 +323,6 @@ Proteções da API:
 ### Teste de invasão local
 
 Em dezembro de 2026, 26 verificações foram feitas contra a API rodando localmente: token forjado, acesso a dados de outro usuário, vendedor em rota de admin, injeção NoSQL, manipulação de preço, corrida de estoque e força bruta, entre outras. Quatro falharam e foram corrigidas: cancelamento e refresh simultâneos, fórmula no CSV e falta de limite geral. Todas têm testes em `tests/security.test.ts`.
-
-**Pendências conhecidas** do `npm audit` em produção: `zod` 3 e o driver do MongoDB só têm correção em versões maiores (zod 4 e mongoose 9), que mudam comportamento e pedem uma atualização própria. O limite de tamanho do corpo reduz o risco do `zod`.
 
 ---
 

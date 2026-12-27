@@ -134,3 +134,19 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('PATCH /api/auth/me', () => {
+  it('sets and then removes the profile picture', async () => {
+    const user = await createTestUser('seller');
+    const auth = `Bearer ${generateToken(user._id.toString(), 'seller')}`;
+    const patch = (avatarUrl: string) =>
+      request(app).patch('/api/auth/me').set('Authorization', auth).send({ avatarUrl });
+
+    const picture = 'data:image/png;base64,AA==';
+    expect((await patch(picture)).body.avatarUrl).toBe(picture);
+
+    const removed = await patch('');
+    expect(removed.status).toBe(200);
+    expect(removed.body.avatarUrl).toBeUndefined();
+  });
+});

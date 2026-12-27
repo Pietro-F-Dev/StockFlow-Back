@@ -119,3 +119,24 @@ describe('GET /api/products/low-stock', () => {
     expect(res.body.data[0].sku).toBe('LOW-001');
   });
 });
+
+describe('PUT /api/products/:id', () => {
+  it('changes only the fields that were sent', async () => {
+    const admin = await createTestUser('admin');
+    const auth = `Bearer ${generateToken(admin._id.toString(), 'admin')}`;
+    const created = await request(app).post('/api/products').set('Authorization', auth).send({
+      name: 'Caneca', sku: 'PUT-001', category: 'Casa', costPrice: 800, salePrice: 1990,
+      quantity: 10, minStock: 5, taxCents: 100, shippingCents: 200,
+    });
+
+    const res = await request(app)
+      .put(`/api/products/${created.body._id}`)
+      .set('Authorization', auth)
+      .send({ quantity: 7 });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      name: 'Caneca', quantity: 7, minStock: 5, taxCents: 100, shippingCents: 200,
+    });
+  });
+});

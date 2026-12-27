@@ -32,7 +32,7 @@ export const createMovement = asyncHandler(async (req: Request, res: Response) =
   const condition: Record<string, unknown> = { _id: productId, active: true };
   if (qty < 0) condition.quantity = { $gte: -qty };
 
-  const updated = await Product.findOneAndUpdate(condition, { $inc: { quantity: qty } }, { new: true });
+  const updated = await Product.findOneAndUpdate(condition, { $inc: { quantity: qty } }, { returnDocument: 'after' });
   if (!updated) {
     throw new AppError(422, 'NEGATIVE_STOCK', 'Stock changed concurrently, please retry');
   }

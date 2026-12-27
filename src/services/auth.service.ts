@@ -65,12 +65,16 @@ export async function login(input: LoginInput) {
 }
 
 export async function updateProfile(userId: string, input: UpdateProfileInput) {
-  const updates: Partial<Pick<IUser, 'name' | 'avatarUrl'>> = {};
-  if (input.name !== undefined) updates.name = input.name;
-  if (input.avatarUrl !== undefined) {
-    updates.avatarUrl = input.avatarUrl === '' ? undefined : input.avatarUrl;
-  }
-  const user = await User.findByIdAndUpdate(userId, updates, { new: true });
+  const changes: Partial<Pick<IUser, 'name' | 'avatarUrl'>> = {};
+  if (input.name !== undefined) changes.name = input.name;
+  if (input.avatarUrl) changes.avatarUrl = input.avatarUrl;
+
+  // Mongoose ignores `undefined` in updates, so removing the picture needs $unset.
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: changes, ...(input.avatarUrl === '' ? { $unset: { avatarUrl: 1 } } : {}) },
+    { returnDocument: 'after' },
+  );
   if (!user) {
     throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
   }

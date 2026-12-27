@@ -47,13 +47,13 @@ export const updateProduct = asyncHandler(async (req: Request, res: Response) =>
     const conflict = await Product.findOne({ sku: req.body.sku, _id: { $ne: req.params.id } });
     if (conflict) throw new AppError(409, 'SKU_CONFLICT', 'A product with this SKU already exists');
   }
-  const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const product = await Product.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
   if (!product) throw new AppError(404, 'NOT_FOUND', 'Product not found');
   res.json(product);
 });
 
 export const deleteProduct = asyncHandler(async (req: Request, res: Response) => {
-  const product = await Product.findByIdAndUpdate(req.params.id, { active: false }, { new: true });
+  const product = await Product.findByIdAndUpdate(req.params.id, { active: false }, { returnDocument: 'after' });
   if (!product) throw new AppError(404, 'NOT_FOUND', 'Product not found');
   res.status(204).send();
 });

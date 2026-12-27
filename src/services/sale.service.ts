@@ -69,7 +69,7 @@ async function validateAndLoadProducts(input: CreateSaleInput) {
 
 async function decrementStockAndLogMovement(
   item: ISaleItem,
-  saleId: unknown,
+  saleId: Types.ObjectId,
   userId: string,
   saleDate: Date,
   session: ClientSession,
@@ -150,7 +150,7 @@ export async function cancelSale({ saleId, userId, role, input }: CancelSaleOpti
         cancelledBy: new Types.ObjectId(userId),
         cancellationReason: input.reason,
       },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!cancelled) {
       throw new AppError(409, 'ALREADY_CANCELLED', 'Sale already cancelled');
