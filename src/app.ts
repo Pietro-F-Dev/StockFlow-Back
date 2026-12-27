@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/errorHandler';
 import { env } from './config/env';
+import { apiRateLimiter } from './middlewares/rateLimiter';
 import authRouter from './routes/auth.routes';
 import productRouter from './routes/product.routes';
 import stockRouter from './routes/stock.routes';
@@ -23,11 +24,12 @@ app.use(cors({
   origin: env.allowedOrigin ?? (env.isProd ? false : '*'),
   credentials: true,
 }));
-app.use(express.json({ limit: '300kb' }));
-
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use('/api', apiRateLimiter);
+app.use(express.json({ limit: '300kb' }));
 
 app.use('/api/auth', authRouter);
 app.use('/api/products', productRouter);

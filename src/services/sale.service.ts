@@ -141,7 +141,22 @@ export async function cancelSale({ saleId, userId, role, input }: CancelSaleOpti
   }
 
   return withTransaction(async (session) => {
-    for (const item of sale.items) {
+    // Claim the cancellation first: only one concurrent request can match
+    // `cancelledAt: null`, so stock is never returned twice.
+    const cancelled = await Sale.findOneAndUpdate(
+      { _id: sale._id, cancelledAt: null },
+      {
+        cancelledAt: new Date(),
+        cancelledBy: new Types.ObjectId(userId),
+        cancellationReason: input.reason,
+      },
+      { new: true, session },
+    );
+    if (!cancelled) {
+      throw new AppError(409, 'ALREADY_CANCELLED', 'Sale already cancelled');
+    }
+
+    for (const item of cancelled.items) {
       await Product.findByIdAndUpdate(
         item.productId,
         { $inc: { quantity: item.qty } },
@@ -160,11 +175,7 @@ export async function cancelSale({ saleId, userId, role, input }: CancelSaleOpti
         { session },
       );
     }
-    sale.cancelledAt = new Date();
-    sale.cancelledBy = new Types.ObjectId(userId);
-    sale.cancellationReason = input.reason;
-    await sale.save({ session });
-    return sale;
+    return cancelled;
   });
 }
 

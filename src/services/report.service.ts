@@ -100,6 +100,15 @@ const pad = (v: string | number, w: number) => String(v).padEnd(w);
 
 type MonthlyReport = Awaited<ReturnType<typeof getMonthlyReport>>;
 
+/**
+ * Quotes a text cell and neutralises spreadsheet formulas: a product named
+ * `=HYPERLINK(...)` would otherwise run when the file is opened in Excel.
+ */
+export function csvText(value: string): string {
+  const safe = /^\s*[=+\-@]|^[\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 export function buildCsv(report: MonthlyReport): string {
   const lines: string[] = [
     `StockFlow - Relatório Mensal - ${MONTHS[report.month - 1]}/${report.year}`,
@@ -112,7 +121,7 @@ export function buildCsv(report: MonthlyReport): string {
     '',
     'TOP PRODUTOS',
     'Produto,Qtd Vendida,Receita Bruta',
-    ...report.topProducts.map((p) => `${p.name},${p.qtySold},${brl(p.grossRevenue)}`),
+    ...report.topProducts.map((p) => `${csvText(p.name)},${p.qtySold},${brl(p.grossRevenue)}`),
     '',
     'SÉRIE DIÁRIA',
     'Dia,Receita Bruta,Receita Líquida',

@@ -1,8 +1,12 @@
-# StockFlow — Backend
+<img src="./docs/capa.svg" alt="StockFlow: estoque, vendas e recibos de pequenos negócios" width="100%">
+
+# StockFlow: API
 
 API REST para gestão de estoque e vendas em pequenos negócios. Backend em Node.js + TypeScript com MongoDB, autenticação JWT com refresh tokens, controle de acesso por papel (admin/seller) e geração de relatórios mensais em CSV e PDF.
 
-> **Frontend complementar:** [StockFlow-Front](https://github.com/Pietro-F-Dev/StockFlow-Front)
+> **Site no ar:** https://stackflow-app.vercel.app
+>
+> **Repositório do site, com imagens das telas:** [StockFlow-Front](https://github.com/Pietro-F-Dev/StockFlow-Front)
 
 ---
 
@@ -50,7 +54,7 @@ API REST para gestão de estoque e vendas em pequenos negócios. Backend em Node
 - **Movimentações de estoque** — entrada, saída, ajuste manual; movimentações de venda criadas automaticamente
 - **Relatórios mensais** — receita bruta, líquida, vendas, itens vendidos, top produtos e série diária; exportação CSV e PDF
 - **Controle de concorrência** — transações Mongo com retry em `TransientTransactionError`; estoque nunca fica negativo
-- **Rate limiting** — em `/auth/login` e `/auth/refresh` (10 tentativas / 15 min)
+- **Rate limiting** — 10 tentativas / 15 min em `/auth/login` e `/auth/refresh`; 300 requisições / min no restante da API
 
 ---
 
@@ -110,6 +114,7 @@ tests/
 ├── product.test.ts            # CRUD de produtos
 ├── sale.test.ts               # Venda (happy path, estoque, extras)
 ├── report.test.ts             # Relatório mensal
+├── security.test.ts          # Pedidos simultâneos, CSV e limite de requisições
 ├── dbSetup.ts                 # MongoMemoryReplSet
 ├── env.setup.ts               # Env vars para testes
 └── helpers.ts                 # createTestUser, generateToken, etc.
@@ -198,6 +203,7 @@ Documentação completa de cada endpoint (body, query, responses, exemplos) em [
 | POST | `/refresh` | público | Troca refresh por novo par de tokens |
 | POST | `/logout` | público | Revoga o refresh token |
 | POST | `/register` | admin | Cria novo usuário |
+| PATCH | `/me` | autenticado | Atualiza nome e foto do próprio perfil |
 
 #### Produtos — `/api/products`
 
@@ -217,6 +223,7 @@ Documentação completa de cada endpoint (body, query, responses, exemplos) em [
 | POST | `/` | autenticado | Cria venda (transação atômica) |
 | GET | `/` | autenticado | Lista (sellers veem só as próprias) |
 | GET | `/:id` | autenticado | Detalhe (sellers só do dono) |
+| POST | `/:id/cancel` | autenticado | Cancela e devolve o estoque (sellers só do dono) |
 
 #### Estoque — `/api/stock`
 
@@ -293,23 +300,31 @@ Regras aplicadas via `requireRole(...)` nas routes ou checagem de ownership nos 
 
 ## Segurança
 
-Lista do que está em produção (auditoria registrada no projeto, sem dependências vulneráveis em `npm audit`):
+Proteções da API:
 
 - **JWT** verificado com `algorithms: ['HS256']` explícito (defesa contra algorithm confusion)
 - **`JWT_SECRET` ≥ 32 chars** validado no boot
 - **CORS strict em produção** — refusa subir se `ALLOWED_ORIGIN` não estiver setada
 - **Helmet** com defaults (CSP/HSTS/etc.)
-- **Rate limit** em `/auth/login` e `/auth/refresh`
+- **Rate limit** geral por IP e mais restrito em `/auth/login` e `/auth/refresh`
 - **bcrypt** com `SALT_ROUNDS=10` + dummy hash compare em login para evitar timing attack / user enumeration
 - **Senha** com complexidade mínima (8 chars, letra + dígito, cap em 72 bytes do bcrypt)
 - **Sanitização contra NoSQL operator injection** — todos os filtros user-controlled passam por `asScalarString` + validação por whitelist (ObjectId, enum)
-- **Body size limit** de 10 KB no `express.json`
+- **Body size limit** de 300 KB (cabe a foto do perfil) no `express.json`
 - **Trust proxy** configurável via `TRUST_PROXY` (necessário atrás de LB/CDN para rate limiting funcionar)
 - **DNS customizado** opt-in via `DNS_SERVERS` (não força Google DNS por padrão)
-- **Refresh token rotation** — token antigo é invalidado a cada refresh; replay = 401
+- **Refresh token rotation** — token antigo é invalidado a cada refresh; replay = 401, mesmo com pedidos simultâneos
+- **Cancelamento de venda atômico** — pedidos simultâneos devolvem o estoque uma única vez
+- **CSV exportado sem fórmulas** — nomes como `=HYPERLINK(...)` saem como texto
 - **Seed bloqueado em produção** — `npm run seed` falha se `NODE_ENV=production`
 - **Erros não vazam stack** — `errorHandler` retorna mensagens genéricas; stack vai pro log servidor
 - **Soft delete** em produtos (mantém histórico de vendas)
+
+### Teste de invasão local
+
+Em dezembro de 2026, 26 verificações foram feitas contra a API rodando localmente: token forjado, acesso a dados de outro usuário, vendedor em rota de admin, injeção NoSQL, manipulação de preço, corrida de estoque e força bruta, entre outras. Quatro falharam e foram corrigidas: cancelamento e refresh simultâneos, fórmula no CSV e falta de limite geral. Todas têm testes em `tests/security.test.ts`.
+
+**Pendências conhecidas** do `npm audit` em produção: `zod` 3 e o driver do MongoDB só têm correção em versões maiores (zod 4 e mongoose 9), que mudam comportamento e pedem uma atualização própria. O limite de tamanho do corpo reduz o risco do `zod`.
 
 ---
 

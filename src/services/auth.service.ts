@@ -85,19 +85,17 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
 
 export async function refresh(rawToken: string) {
   const tokenHash = hashRefreshToken(rawToken);
-  const stored = await RefreshToken.findOne({ tokenHash });
-  // Invalid or expired token: TTL index removes expired rows but defend in code too.
+  // Rotation: read and destroy in a single step, so concurrent requests with the
+  // same token cannot each receive a new session.
+  const stored = await RefreshToken.findOneAndDelete({ tokenHash });
+  // TTL index removes expired rows but defend in code too.
   if (!stored || stored.expiresAt.getTime() < Date.now()) {
-    if (stored) await RefreshToken.deleteOne({ _id: stored._id });
     throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Invalid or expired refresh token');
   }
   const user = await User.findById(stored.userId);
   if (!user) {
-    await RefreshToken.deleteOne({ _id: stored._id });
     throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Invalid or expired refresh token');
   }
-  // Rotation: the old token is destroyed; the client must use the new one.
-  await RefreshToken.deleteOne({ _id: stored._id });
   const token = signAccessToken(user._id.toString(), user.role);
   const refreshToken = await issueRefreshToken(user._id.toString());
   return { token, refreshToken };
