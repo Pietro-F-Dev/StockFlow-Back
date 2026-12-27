@@ -2,7 +2,7 @@
 
 API REST para gestão de estoque e vendas em pequenos negócios. Backend em Node.js + TypeScript com MongoDB, autenticação JWT com refresh tokens, controle de acesso por papel (admin/seller) e geração de relatórios mensais em CSV e PDF.
 
-> **Frontend complementar:** [StackFlow-Front](https://github.com/Pietro-F-Dev/StackFlow-Front)
+> **Frontend complementar:** [StockFlow-Front](https://github.com/Pietro-F-Dev/StockFlow-Front)
 
 ---
 
@@ -130,8 +130,8 @@ tests/
 
 ```bash
 # 1. Clonar e instalar
-git clone https://github.com/Pietro-F-Dev/StackFlow-Back.git
-cd StackFlow-Back
+git clone https://github.com/Pietro-F-Dev/StockFlow-Back.git
+cd StockFlow-Back
 npm install
 
 # 2. Configurar variáveis de ambiente
@@ -327,7 +327,7 @@ Coberturas relevantes:
 - Produtos — CRUD, SKU conflict, search, low-stock
 - Vendas — happy path, snapshot de preço, estoque insuficiente, extras (desconto/taxa/frete), clamp de desconto
 - Estoque — movimentação manual, ajuste para negativo bloqueado, autorização
-- Relatórios — sumário mensal, top produtos, série diária
+- Relatórios — sumário mensal, top produtos, série diária, bloqueio para vendedor
 
 ---
 

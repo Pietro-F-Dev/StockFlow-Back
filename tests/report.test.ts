@@ -26,6 +26,7 @@ async function seedKnownData(userId: string) {
       items: [{ productId: p1Id, name: 'P1', qty: 2, unitPrice: 3000, unitCost: 1000 }],
       grossTotal: 6000,
       netTotal: 4000,
+      totalPaid: 6000,
     },
     {
       date: new Date('2026-01-05T15:00:00Z'),
@@ -33,6 +34,7 @@ async function seedKnownData(userId: string) {
       items: [{ productId: p2Id, name: 'P2', qty: 1, unitPrice: 5000, unitCost: 2000 }],
       grossTotal: 5000,
       netTotal: 3000,
+      totalPaid: 5000,
     },
     {
       date: new Date('2026-01-20T09:00:00Z'),
@@ -40,6 +42,7 @@ async function seedKnownData(userId: string) {
       items: [{ productId: p1Id, name: 'P1', qty: 3, unitPrice: 3000, unitCost: 1000 }],
       grossTotal: 9000,
       netTotal: 6000,
+      totalPaid: 9000,
     },
   ]);
 
@@ -64,8 +67,8 @@ describe('GET /api/reports/monthly', () => {
   });
 
   it('returns zeros for a month with no sales', async () => {
-    const user = await createTestUser('seller');
-    const token = generateToken(user._id.toString(), 'seller');
+    const user = await createTestUser('admin');
+    const token = generateToken(user._id.toString(), 'admin');
 
     const res = await request(app)
       .get('/api/reports/monthly?year=2026&month=3')
@@ -124,14 +127,25 @@ describe('GET /api/reports/monthly', () => {
   });
 
   it('returns 400 for missing year/month params', async () => {
-    const user = await createTestUser('seller');
-    const token = generateToken(user._id.toString(), 'seller');
+    const user = await createTestUser('admin');
+    const token = generateToken(user._id.toString(), 'admin');
 
     const res = await request(app)
       .get('/api/reports/monthly?year=2026')
       .set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(400);
+  });
+
+  it('returns 403 for a seller', async () => {
+    const user = await createTestUser('seller');
+    const token = generateToken(user._id.toString(), 'seller');
+
+    const res = await request(app)
+      .get('/api/reports/monthly?year=2026&month=1')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(403);
   });
 
   it('returns 401 without token', async () => {
